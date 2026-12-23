@@ -25,8 +25,10 @@
 - **绘制动画**：曲线从左往右生长（1150ms），`▶` 可重播，交互即打断
 - **三套主题**：深色 / 浅色 / 护眼，切换时画布交叉溶解过渡
 - **Apple 风格动效**：弹簧曲线按钮回弹、条目入场、面板弹出、数值跳动、视图缓动，并遵守 `prefers-reduced-motion`
-- **手机适配**：≤760px 侧栏变成底部抽屉，工具栏变底部浮动胶囊，适配安全区；iOS 长按保存图片
+- **手机适配**：≤760px 侧栏变成底部抽屉（半屏 / 展开两档，上滑展开、下滑收起），工具栏变底部浮动胶囊，适配安全区；回车确认表达式并收起键盘；iOS 长按保存图片
 - **可安装到桌面**：带 `manifest.webmanifest` 与图标，支持 PWA 独立窗口运行
+- **保存到相册**：APK 里点 `⤓` 会通过原生桥把截图直接写进系统相册 `Pictures/FnPlot`（WebView 不支持 `<a download>`）
+- **自动更新**：启动后静默检查 GitHub 最新 Release（一天一次），有新版就在 App 内下载并调起安装器；侧栏底部也有手动「检查更新」`
 - **离线可用**：Service Worker 缓存（页面走「网络优先」保证能更新，断网自动回退缓存），断网时右上角出现橙色提示
 
 ## 两种用法
@@ -37,8 +39,10 @@
 
 ### 2. 安装 Android APK
 
-`dist/fnplot-1.1.apk`（约 365 KB，`minSdk 21`，`targetSdk 34`，包名 `com.cc.fnplot`）。
+`dist/fnplot-1.2.apk`（约 394 KB，`minSdk 21`，`targetSdk 34`，包名 `com.cc.fnplot`）。
 传到手机后点击安装，需要允许「安装未知来源应用」。这是一个 WebView 外壳，界面与网页版完全一致，离线可用。
+
+**按原生 App 习惯做的细节**：状态栏 / 导航栏配色跟随主题（浅色主题自动换成深色图标）；返回键先收起面板与浮层，再退出；自适应图标（Android 8+ 不再是默认白底方块）；启动窗口预设深色，冷启动不闪白；关掉网页长按选中、点击蓝框、滚动到头的光晕；输入法回车确认表达式并收起键盘。
 
 > 自签名安装包，未上架任何应用商店。后续版本必须用同一密钥签名才能覆盖安装，`android/fnplot.keystore` 请备份好（密码 `fnplot2026`）。
 
@@ -58,6 +62,24 @@ SDK=/path/to/sdk BT=$SDK/build-tools/34.0.0 AJ=$SDK/platforms/android-35/android
 
 修改界面只需要改 `assets/index.html`（就是根目录 `index.html` 的副本），重新跑一次脚本即可。
 
+## 自动发布与自动更新
+
+`.github/workflows/build-apk.yml` 会在推送 `v*` 标签（或手动触发）时，用同一份签名密钥构建 APK 并挂到 Release。App 里的「检查更新」读的就是 `releases/latest`，所以流程是：
+
+1. 改代码 → 把 `AndroidManifest.xml` 里的 `versionName` / `versionCode` 加一（`versionCode` 必须递增，否则装不上）
+2. 提交并推一个标签：`git tag v1.3 && git push origin v1.3`
+3. 云端构建完自动出现在 Releases，用户打开 App 就会收到更新提示
+
+首次需要配置一个仓库 Secret：`KEYSTORE_B64`，内容是 `android/fnplot.keystore` 的 base64：
+
+```bash
+base64 -w0 android/fnplot.keystore   # 把输出整段粘到 Settings → Secrets → Actions
+```
+
+（Windows PowerShell 用 `[Convert]::ToBase64String([IO.File]::ReadAllBytes("android\fnplot.keystore"))`）
+
+第一次收到更新提示时，系统会要求允许「函数图像」安装未知应用，允许一次即可，之后自动生效。
+
 ## 目录
 
 ```
@@ -66,7 +88,7 @@ icon.png                # 应用图标 512×512
 manifest.webmanifest    # PWA 配置
 sw.js                   # 离线缓存（Service Worker）
 android/                # 安卓外壳工程（WebView + 手工构建脚本）
-dist/fnplot-1.1.apk     # 已签名安装包
+dist/fnplot-1.2.apk     # 已签名安装包
 ```
 
 ## 技术要点

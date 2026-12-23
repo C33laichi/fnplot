@@ -27,7 +27,16 @@
   body{
     font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
     background:var(--bg); color:var(--text); overflow:hidden;
+    /* App 化：去掉长按选择、长按弹菜单、点击蓝框、滚动到头的回弹光晕 */
+    -webkit-tap-highlight-color:transparent;
+    -webkit-touch-callout:none;
+    -webkit-user-select:none; user-select:none;
+    overscroll-behavior:none;
   }
+  /* 输入框仍然允许选中、复制、粘贴 */
+  input,textarea{-webkit-user-select:text; user-select:text;}
+  button,a,[role="button"]{touch-action:manipulation;}
+  #panel-body{overscroll-behavior:contain;}
   #app{display:flex; height:100vh; height:100dvh;}
 
   /* ===== 左侧面板 ===== */
@@ -130,12 +139,18 @@
     position:absolute; top:14px; right:14px; display:flex; flex-direction:column; gap:8px; z-index:5;
   }
   .tool-btn{
-    width:38px;height:38px;border-radius:10px;border:1px solid var(--line);
+    width:46px;height:52px;border-radius:11px;border:1px solid var(--line);
     background:var(--glass); color:var(--text); font-size:17px; cursor:pointer;
-    backdrop-filter:blur(6px); display:flex;align-items:center;justify-content:center;
-    transition:all .15s; user-select:none;
+    backdrop-filter:blur(6px); display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    transition:all .15s; user-select:none; padding:0;
+  }
+  .tool-btn i{font-style:normal; line-height:1.05; font-size:17px;}
+  .tool-btn b{
+    font-weight:500; font-size:10px; line-height:1.25; letter-spacing:.3px;
+    color:var(--muted); transition:color .15s, opacity .15s;
   }
   .tool-btn:hover{border-color:var(--accent); color:var(--accent);}
+  .tool-btn:hover b{color:var(--accent);}
 
   #coords{
     position:absolute; left:12px; bottom:10px; z-index:5;
@@ -307,6 +322,17 @@
   @keyframes bump{0%{transform:scale(1);} 40%{transform:scale(1.14); color:var(--accent);} 100%{transform:scale(1);}}
   #int-value.bump{display:inline-block; animation:bump .45s var(--e-spring);}
 
+  /* 表达式出错时输入框抖一下 */
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    20%{transform:translateX(-5px);} 40%{transform:translateX(5px);}
+    60%{transform:translateX(-3px);} 80%{transform:translateX(3px);}
+  }
+  .fn-input.shake{animation:shake .42s var(--e-out); border-color:var(--danger,#ff6b6b) !important;}
+
+  /* 抽屉抓手只在手机端存在 */
+  #sheet-grip{display:none;}
+
   /* 悬浮提示：淡入而不是闪现 */
   #tooltip{display:block; opacity:0;}
   #tooltip.show{opacity:1;}
@@ -318,33 +344,46 @@
     #stage{position:absolute; inset:0;}
     body.collapsed #sidebar{margin-left:0;}
 
-    /* 函数面板改成底部抽屉 */
+    /* 函数面板改成底部抽屉：默认半屏，画布仍然可见可看效果 */
     #sidebar{
       position:fixed; left:0; right:0; bottom:0; top:auto;
-      width:auto; min-width:0; max-height:82dvh;
+      width:auto; min-width:0; max-height:46dvh;
       border-right:none; border-top:1px solid var(--line);
       border-radius:20px 20px 0 0;
       transform:translateY(102%);
-      transition:transform .46s var(--e-spring);
+      transition:transform .46s var(--e-spring), max-height .4s var(--e-out);
       box-shadow:0 -16px 44px rgba(0,0,0,.42);
       z-index:30; padding-top:8px;
     }
     #sidebar.open{transform:translateY(0);}
+    body.sheet-tall #sidebar{max-height:88dvh;}
+    /* 抽屉顶部抓手上滑展开、下滑收起、点一下切换 */
+    #sheet-grip{
+      display:block;
+      position:absolute; top:0; left:0; right:0; height:26px; z-index:2;
+      touch-action:none; cursor:grab;
+    }
+    #sheet-grip:active{cursor:grabbing;}
     #sidebar::before{
       content:""; position:absolute; top:8px; left:50%; margin-left:-20px;
       width:40px; height:4px; border-radius:2px; background:var(--line);
     }
     #sidebar header{padding:16px 18px 10px;}
     #sidebar header h1{font-size:17px;}
+    /* 手机上压缩头部：去掉副标题，把空间留给函数列表 */
+    #sidebar header{padding:22px 16px 8px;}
+    #sidebar header p{display:none;}
+    #sidebar header h1{font-size:16px;}
+    .theme-switch{margin-top:9px;}
     #panel-body{padding:12px 16px calc(20px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch;}
 
-    /* 遮罩 */
+    /* 遮罩只在面板完全展开时出现，半屏时画布仍可见可操作 */
     #scrim{
       position:fixed; inset:0; z-index:29; background:rgba(0,0,0,.42);
       opacity:0; pointer-events:none; transition:opacity .3s var(--e-out);
       -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
     }
-    body.sheet-open #scrim{opacity:1; pointer-events:auto;}
+    body.sheet-tall #scrim{opacity:1; pointer-events:auto;}
 
     /* 触控尺寸加大 */
     #panel-toggle{top:calc(14px + env(safe-area-inset-top)); left:14px; width:44px; height:44px; font-size:19px; border-radius:12px;}
@@ -360,9 +399,11 @@
       -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
     }
     .tool-btn{
-      width:52px; height:46px; border:none; background:transparent; border-radius:13px;
-      font-size:19px; box-shadow:none;
+      width:52px; height:52px; border:none; background:transparent; border-radius:13px;
+      font-size:19px; box-shadow:none; gap:2px;
     }
+    .tool-btn i{font-size:18px;}
+    .tool-btn b{font-size:9px;}
     .tool-btn:active{background:var(--panel2); transform:scale(.92);}
     #coords{
       left:50%; transform:translateX(-50%);
@@ -382,6 +423,49 @@
     .fn-input,.num,.sel{font-size:16px;}
     #add-fn{padding:11px;}
   }
+
+
+  /* ===== 自动更新 ===== */
+  #update-row{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    margin-top:18px; padding-top:12px; border-top:1px dashed var(--line);
+    font-size:12px; color:var(--hint);
+  }
+  #check-update{
+    font:inherit; color:var(--accent); background:transparent;
+    border:1px solid var(--line); border-radius:9px; padding:6px 12px; cursor:pointer;
+    transition:transform .16s var(--e-spring), border-color .2s var(--e-out), background-color .2s var(--e-out);
+  }
+  #check-update:hover{background:rgba(79,195,247,.08);}
+  #check-update:active{transform:scale(.94);}
+
+  #update-card{
+    position:fixed; z-index:70; left:50%; bottom:calc(22px + env(safe-area-inset-bottom));
+    width:min(360px, calc(100vw - 28px));
+    background:var(--glass); border:1px solid var(--line); border-radius:16px;
+    padding:16px 16px 14px; box-shadow:0 22px 54px -12px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(16px) saturate(150%); backdrop-filter:blur(16px) saturate(150%);
+    opacity:0; pointer-events:none; transform:translate(-50%,16px) scale(.96);
+    transition:opacity .26s var(--e-out), transform .5s var(--e-spring);
+  }
+  #update-card.show{opacity:1; pointer-events:auto; transform:translate(-50%,0) scale(1);}
+  #update-card h4{font-size:14px; font-weight:600; color:var(--text); margin-bottom:6px;}
+  #update-card h4 span{color:var(--accent);}
+  #update-card p{
+    font-size:12.5px; line-height:1.6; color:var(--muted); margin-bottom:10px;
+    max-height:96px; overflow:auto; white-space:pre-wrap;
+  }
+  #up-bar{height:4px; border-radius:99px; background:var(--panel2); overflow:hidden; margin:2px 0 12px; display:none;}
+  #up-bar.on{display:block;}
+  #up-bar i{display:block; height:100%; width:0; border-radius:99px; background:var(--accent); transition:width .25s var(--e-out);}
+  .up-actions{display:flex; gap:8px; justify-content:flex-end;}
+  .up-actions button{
+    font:inherit; font-size:13px; padding:9px 15px; border-radius:11px; cursor:pointer;
+    border:1px solid var(--line); background:transparent; color:var(--text);
+    transition:transform .16s var(--e-spring), background-color .2s var(--e-out);
+  }
+  .up-actions button:active{transform:scale(.95);}
+  .up-actions .primary{background:var(--accent); border-color:transparent; color:#08111d; font-weight:600;}
 
   /* 离线状态提示 */
   #offline-badge{
@@ -410,6 +494,7 @@
 
   <!-- ===== 视图：函数面板 ===== -->
   <aside id="sidebar">
+    <div id="sheet-grip" aria-label="拖动或点击展开/收起面板"></div>
     <header>
       <h1><span class="logo">ƒ</span>函数图像</h1>
       <p>输入表达式即可绘图 · 拖动平移 · 双指缩放</p>
@@ -469,6 +554,11 @@
           · 左侧「分析对象」：选一条函数看它的定积分面积，直接拖动图上的 a、b 手柄改区间，滑块 n 看矩形条逼近
         </div>
       </details>
+
+      <div id="update-row">
+        <span id="app-version">v—</span>
+        <button id="check-update">检查更新</button>
+      </div>
     </div>
   </aside>
 
@@ -477,12 +567,12 @@
     <canvas id="plot"></canvas>
     <button id="panel-toggle" title="函数面板">☰</button>
     <div id="toolbar">
-      <button class="tool-btn" id="play-anim" title="重播绘制动画">▶</button>
-      <button class="tool-btn" id="zoom-in" title="放大">＋</button>
-      <button class="tool-btn" id="zoom-out" title="缩小">－</button>
-      <button class="tool-btn" id="find-roots" title="求零点与交点">∩</button>
-      <button class="tool-btn" id="reset-view" title="重置视图">⟳</button>
-      <button class="tool-btn" id="save-img" title="保存图片">⤓</button>
+      <button class="tool-btn" id="play-anim" title="重播绘制动画"><i>▶</i><b>重播</b></button>
+      <button class="tool-btn" id="zoom-in" title="放大视图"><i>＋</i><b>放大</b></button>
+      <button class="tool-btn" id="zoom-out" title="缩小视图"><i>－</i><b>缩小</b></button>
+      <button class="tool-btn" id="find-roots" title="求零点与交点"><i>∩</i><b>零点</b></button>
+      <button class="tool-btn" id="reset-view" title="重置视图"><i>⟳</i><b>复位</b></button>
+      <button class="tool-btn" id="save-img" title="保存为图片"><i>⤓</i><b>存图</b></button>
     </div>
     <section id="analysis">
       <header><h3>零点与交点</h3><button id="analysis-close" title="关闭">✕</button></header>
@@ -492,6 +582,17 @@
     <div id="offline-badge">离线模式 · 已缓存可用</div>
     <div id="tooltip"></div>
   </main>
+</div>
+
+<!-- 自动更新卡片 -->
+<div id="update-card" role="dialog" aria-live="polite">
+  <h4>发现新版本 <span id="up-ver"></span></h4>
+  <p id="up-notes"></p>
+  <div id="up-bar"><i></i></div>
+  <div class="up-actions">
+    <button id="up-later">稍后</button>
+    <button id="up-now" class="primary">下载并安装</button>
+  </div>
 </div>
 
 <script>
@@ -717,6 +818,10 @@ function applyTheme(name,persist,animate){
   document.querySelectorAll(".theme-btn").forEach(b=>b.classList.toggle("on",b.dataset.theme===name));
   const tc=document.getElementById("theme-color-meta");
   if(tc) tc.setAttribute("content",UI_THEMES[name]["--bg"]);
+  // 原生壳：状态栏 / 导航栏跟着主题走，浅色主题用深色图标
+  if(window.FnPlot&&typeof window.FnPlot.setSystemBars==="function"){
+    try{ window.FnPlot.setSystemBars(UI_THEMES[name]["--bg"], name!=="dark"); }catch(_){}
+  }
   renderList();
 
   if(animate===false || fromTH===toTH){
@@ -756,11 +861,12 @@ function addFn(expr, focus){
   draw();
   scheduleAnalysis();
   if(item.fn) startAnim();
-  if(focus){
-    const el=document.querySelector('.fn-item[data-id="'+item.id+'"] .fn-input');
-    if(el) el.focus();
-  }
+  if(focus) focusFnInput(item.id);
   return item;
+}
+function focusFnInput(id){
+  const el=document.querySelector('.fn-item[data-id="'+id+'"] .fn-input');
+  if(el){ el.focus(); try{ el.select(); }catch(_){} }
 }
 function tryCompile(item){
   if(!item.expr.trim()){ item.fn=null; item.error=null; return; }
@@ -780,7 +886,7 @@ function renderList(){
     div.innerHTML=
       '<div class="fn-row">'+
         '<span class="fn-color'+(item.visible?"":" off")+'" style="background:'+item.color+'" title="显示/隐藏"></span>'+
-        '<input class="fn-input" spellcheck="false" placeholder="如 sin(x)" value="">'+
+        '<input class="fn-input" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="如 sin(x)" value="">'+
         '<button class="fn-deriv'+(item.deriv?" on":"")+'" title="显示/隐藏导函数 f′(x)">f′</button>'+
         '<button class="fn-del" title="删除">✕</button>'+
       '</div>'+
@@ -795,6 +901,23 @@ function renderList(){
       div.querySelector(".fn-error").textContent=item.error||"";
       fnListChanged();
       draw(); scheduleAnalysis();
+    });
+    /* 回车：确认当前函数并收起键盘（Shift+回车 才是新增下一条） */
+    input.addEventListener("keydown",(e)=>{
+      if(e.key!=="Enter"&&e.keyCode!==13) return;
+      e.preventDefault();
+      if(item.error){
+        input.classList.add("shake");
+        setTimeout(()=>input.classList.remove("shake"),430);
+        return;
+      }
+      if(e.shiftKey){
+        const last=state.fns[state.fns.length-1];
+        if(last&&last.id!==item.id&&!last.expr.trim()) focusFnInput(last.id);
+        else addFn("",true);
+        return;
+      }
+      input.blur();          // 失焦 → 键盘收起 → 面板自动回半屏
     });
     div.querySelector(".fn-deriv").addEventListener("click",(ev)=>{
       item.deriv=!item.deriv;
@@ -1764,6 +1887,12 @@ document.getElementById("reset-view").addEventListener("click",()=>resetView());
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 document.getElementById("save-img").addEventListener("click",()=>{
   const url=canvas.toDataURL("image/png");
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  const stamp=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
+  // Android 原生壳：交给 Java 写进系统相册（WebView 里 a[download] 无效）
+  if(window.FnPlot&&typeof window.FnPlot.saveImage==="function"){
+    try{ window.FnPlot.saveImage(url,"函数图像-"+stamp); return; }catch(_){}
+  }
   if(isIOS){
     const ov=document.createElement("div");
     ov.id="save-overlay";
@@ -1773,29 +1902,80 @@ document.getElementById("save-img").addEventListener("click",()=>{
     return;
   }
   const a=document.createElement("a");
-  a.download="函数图像.png";
+  a.download="函数图像-"+stamp+".png";
   a.href=url;
   a.click();
 });
 
-/* 移动端面板开关 */
+/* 移动端面板开关：半屏（能看曲线）/ 展开 两档 */
 const sidebar=document.getElementById("sidebar");
 const toggleBtn=document.getElementById("panel-toggle");
-function setSheet(open){
+const gripEl=document.getElementById("sheet-grip");
+let sheetAutoTall=false;
+function sheetOpen(){ return sidebar.classList.contains("open"); }
+function sheetTall(){ return document.body.classList.contains("sheet-tall"); }
+function setSheet(open,tall){
+  if(!open) sheetAutoTall=false;
   sidebar.classList.toggle("open",open);
   document.body.classList.toggle("sheet-open",open);
+  document.body.classList.toggle("sheet-tall",!!(open&&tall&&window.innerWidth<=760));
 }
 toggleBtn.addEventListener("click",()=>{
-  if(window.innerWidth<=760) setSheet(!sidebar.classList.contains("open"));
+  if(window.innerWidth<=760) setSheet(!sheetOpen(),false);
   else document.body.classList.toggle("collapsed");
 });
 document.getElementById("scrim").addEventListener("click",()=>setSheet(false));
-/* 手机键盘弹出时，把正在输入的框滚到可见处 */
+
+/* 抓手：上滑展开、下滑收起、轻点切换 */
+if(gripEl){
+  let y0=null;
+  const finish=(y)=>{
+    if(y0===null) return;
+    const dy=y-y0; y0=null;
+    if(dy<-26) setSheet(true,true);
+    else if(dy>26) setSheet(false,false);
+    else setSheet(true,!sheetTall());
+  };
+  gripEl.addEventListener("touchstart",e=>{ y0=e.touches[0].clientY; },{passive:true});
+  gripEl.addEventListener("touchmove",e=>{
+    if(y0!==null&&Math.abs(e.touches[0].clientY-y0)>8) e.preventDefault();
+  },{passive:false});
+  gripEl.addEventListener("touchend",e=>{ finish(e.changedTouches[0].clientY); });
+  gripEl.addEventListener("pointerdown",e=>{ if(e.pointerType!=="touch") y0=e.clientY; });
+  gripEl.addEventListener("pointerup",e=>{ if(e.pointerType!=="touch") finish(e.clientY); });
+  gripEl.addEventListener("click",e=>{
+    // 触摸已由 touchend 处理，这里只兜底无触摸事件的浏览器
+    if(e.detail===0) return;
+  });
+}
+
+/* 手机键盘弹出时：面板临时展开一档，输完（失焦）自动收回半屏 */
+function expandForKeyboard(){
+  if(window.innerWidth>760) return;
+  if(sheetOpen()&&!sheetTall()){ sheetAutoTall=true; setSheet(true,true); }
+}
 document.addEventListener("focusin",(e)=>{
   if(window.innerWidth>760) return;
   const t=e.target;
   if(!t||!(t.tagName==="INPUT"||t.tagName==="SELECT")) return;
+  expandForKeyboard();
   setTimeout(()=>{ try{ t.scrollIntoView({block:"center", behavior:"smooth"}); }catch(_){} },260);
+});
+document.addEventListener("focusout",(e)=>{
+  if(window.innerWidth>760||!sheetAutoTall) return;
+  setTimeout(()=>{
+    const a=document.activeElement;
+    const stillTyping=a&&a.tagName==="INPUT"&&sidebar.contains(a);
+    if(!stillTyping){ sheetAutoTall=false; setSheet(sheetOpen(),false); }
+  },180);
+});
+/* 其它输入框（a / b / n 等）回车即收键盘 */
+document.addEventListener("keydown",(e)=>{
+  if(e.key!=="Enter"&&e.keyCode!==13) return;
+  const t=e.target;
+  if(t&&t.tagName==="INPUT"&&!t.classList.contains("fn-input")){
+    e.preventDefault(); t.blur();
+  }
 });
 window.addEventListener("resize",()=>{
   if(window.innerWidth>760 && document.body.classList.contains("sheet-open")) setSheet(false);
@@ -1804,6 +1984,110 @@ function closePanelOnMobile(){
   if(window.innerWidth<=760) setSheet(false);
 }
 canvas.addEventListener("pointerdown",closePanelOnMobile);
+
+/* 安卓返回键：由原生壳回调，返回 true 表示页面已消化掉这次返回 */
+window.handleAndroidBack=function(){
+  const ov=document.getElementById("save-overlay");
+  if(ov){ ov.remove(); return true; }
+  if(typeof analysisOpen!=="undefined"&&analysisOpen){ setAnalysisOpen(false); return true; }
+  if(window.innerWidth<=760&&typeof sheetOpen==="function"&&sheetOpen()){ setSheet(false); return true; }
+  if(document.body.classList.contains("collapsed")&&window.innerWidth>760){
+    document.body.classList.remove("collapsed"); return true;
+  }
+  return false;
+};
+
+
+/* ================= 自动更新（APK 内走原生桥，网页版自动跳过） ================= */
+(function updater(){
+  const card=document.getElementById("update-card");
+  const verEl=document.getElementById("up-ver");
+  const notesEl=document.getElementById("up-notes");
+  const bar=document.getElementById("up-bar");
+  const fill=bar?bar.querySelector("i"):null;
+  const btnCheck=document.getElementById("check-update");
+  const btnNow=document.getElementById("up-now");
+  const btnLater=document.getElementById("up-later");
+  const native=window.FnPlot&&typeof window.FnPlot.checkUpdate==="function"?window.FnPlot:null;
+  let pendingUrl="", manual=false;
+
+  function curVersion(){
+    if(native&&typeof native.versionName==="function"){ try{ return native.versionName()||""; }catch(_){} }
+    return "web";
+  }
+  function parseVer(v){
+    return String(v||"").replace(/^v/i,"").split(/[^0-9]+/).filter(Boolean).map(Number);
+  }
+  function newer(a,b){
+    const x=parseVer(a),y=parseVer(b);
+    for(let i=0;i<Math.max(x.length,y.length);i++){
+      const p=x[i]||0,q=y[i]||0;
+      if(p!==q) return p>q;
+    }
+    return false;
+  }
+  const cur=curVersion();
+  const vTag=document.getElementById("app-version");
+  if(vTag) vTag.textContent="v"+(cur==="web"?"网页版":cur);
+
+  function toast(msg){
+    if(native&&typeof native.toast==="function"){ try{ native.toast(msg); return; }catch(_){} }
+    console.log("[updater]",msg);
+  }
+  window.onUpdateInfo=function(info){
+    if(!info) return;
+    const tag=info.tag||"";
+    if(!info.url){ if(manual) toast("还没有可下载的安装包"); return; }
+    if(!newer(tag,cur)){
+      if(manual) toast("已是最新版本 v"+cur);
+      return;
+    }
+    pendingUrl=info.url;
+    verEl.textContent=tag;
+    notesEl.textContent=(info.notes||"包含若干改进与修复。").slice(0,400);
+    if(bar) bar.classList.remove("on");
+    if(fill) fill.style.width="0%";
+    btnNow.disabled=false; btnNow.textContent="下载并安装";
+    card.classList.add("show");
+    manual=false;
+  };
+  window.onUpdateProgress=function(pct){
+    if(!bar) return;
+    bar.classList.add("on");
+    if(fill) fill.style.width=Math.max(0,Math.min(100,pct))+"%";
+    btnNow.textContent=pct>=100?"正在安装…":"下载中 "+pct+"%";
+    btnNow.disabled=pct<100;
+  };
+  window.onUpdateError=function(msg){
+    toast(msg||"检查更新失败");
+    if(btnNow){ btnNow.disabled=false; btnNow.textContent="重试下载"; }
+    if(bar) bar.classList.remove("on");
+  };
+
+  btnCheck&&btnCheck.addEventListener("click",()=>{
+    if(!native){ toast("网页版会随刷新自动更新，无需手动检查"); return; }
+    manual=true;
+    btnCheck.disabled=true; btnCheck.textContent="检查中…";
+    try{ native.checkUpdate(); }catch(_){}
+    setTimeout(()=>{ btnCheck.disabled=false; btnCheck.textContent="检查更新"; },4000);
+  });
+  btnNow&&btnNow.addEventListener("click",()=>{
+    if(!native||!pendingUrl) return;
+    btnNow.disabled=true; btnNow.textContent="准备下载…";
+    try{ native.downloadUpdate(pendingUrl); }catch(_){ toast("下载失败"); }
+  });
+  btnLater&&btnLater.addEventListener("click",()=>card.classList.remove("show"));
+
+  /* 启动后自动检查一次，一天最多一次，静默失败 */
+  if(native){
+    let last=0;
+    try{ last=parseInt(localStorage.getItem("fnplot.updCheck")||"0",10)||0; }catch(_){}
+    if(Date.now()-last>24*3600*1000){
+      setTimeout(()=>{ try{ native.checkUpdate(); }catch(_){} },2500);
+      try{ localStorage.setItem("fnplot.updCheck",String(Date.now())); }catch(_){}
+    }
+  }
+})();
 
 /* ================= 初始化 ================= */
 const saved=loadState();

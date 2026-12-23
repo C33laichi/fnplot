@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.cc.fnplot"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="7"
+    android:versionName="1.2">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <!-- 自动更新：联网检查 GitHub Release 并下载新安装包 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 8+ 调起安装器需要声明，实际授权由用户在系统设置里给 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/AppTheme"
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:supportsRtl="true">
@@ -24,5 +31,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 把下载好的更新包以 content:// 交给系统安装器 -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.cc.fnplot.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

@@ -1,4 +1,7 @@
+# 构建产物与签名密钥（不要提交）
 android/build/
 *.keystore
 *.idsig
+*.apk.idsig
+.tmp-tool-results/
 .DS_Store
