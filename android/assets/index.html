@@ -132,6 +132,8 @@
   .fn-del:hover{color:var(--danger); background:rgba(255,107,129,.12);}
   .fn-error{font-size:12px; color:var(--danger); margin-top:6px; display:none;}
   .fn-item.has-error .fn-error{display:block;}
+  .fn-kind{font-size:11px; color:var(--muted); margin-top:5px; line-height:1.4;}
+  .fn-kind:empty{display:none;}
 
   #add-fn{
     width:100%; padding:9px; border-radius:10px; cursor:pointer;
@@ -140,19 +142,33 @@
   }
   #add-fn:hover{background:rgba(79,195,247,.08);}
 
-  /* 符号键盘 */
-  #keypad{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  /* 符号键盘：分组胶囊标签 */
+  #kp-tabs{display:flex; gap:5px; margin-top:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px;}
+  #kp-tabs::-webkit-scrollbar{display:none;}
+  .kp-tab{
+    flex:none; padding:4px 8px; border-radius:999px; cursor:pointer; font-size:12px;
+    background:var(--panel2); border:1px solid var(--line); color:var(--muted);
+    transition:background .22s var(--e-out), color .2s, border-color .22s, transform .25s var(--e-spring);
+  }
+  .kp-tab.on{background:var(--accent); border-color:var(--accent); color:#08131d; font-weight:600;}
+  .kp-tab:active{transform:scale(.94);}
+  #keypad{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px;}
+  #keypad.kp-anim{animation:kpIn .24s var(--e-out);}
+  @keyframes kpIn{from{opacity:0; transform:translateY(4px);}to{opacity:1; transform:none;}}
   .key{
-    min-width:34px; padding:5px 8px; border-radius:7px; cursor:pointer;
+    min-width:31px; padding:5px 7px; border-radius:7px; cursor:pointer;
     background:var(--panel2); border:1px solid var(--line); color:var(--text);
-    font-size:13px; font-family:Consolas,Menlo,monospace; transition:all .15s;
-    -webkit-user-select:none; user-select:none;
+    font-size:12.5px; font-family:Consolas,Menlo,monospace; transition:background .18s, border-color .18s, color .18s, transform .2s var(--e-spring);
+    -webkit-user-select:none; user-select:none; touch-action:manipulation;
   }
   .key:hover{border-color:var(--accent); color:var(--accent);}
-  .key:active{background:var(--accent); color:#fff;}
+  .key:active{background:var(--accent); color:#fff; transform:scale(.93);}
 
   /* 示例 */
   #presets{display:flex; flex-wrap:wrap; gap:7px;}
+  .pg-group{width:100%; margin-bottom:4px;}
+  .pg-title{font-size:12px; color:var(--muted); margin:6px 0 6px;}
+  .pg-items{display:flex; flex-wrap:wrap; gap:6px;}
   .preset{
     padding:5px 11px; border-radius:999px; font-size:13px; cursor:pointer;
     background:var(--panel2); border:1px solid var(--line); color:var(--text);
@@ -643,6 +659,7 @@
         <div class="acc-body"><div class="acc-inner">
           <div id="fn-list"></div>
           <button id="add-fn">＋ 添加函数</button>
+          <div id="kp-tabs"></div>
           <div id="keypad"></div>
         </div></div>
       </section>
@@ -735,12 +752,15 @@
         <div class="acc-body"><div class="acc-inner">
           <div class="sub-title">支持的写法</div>
           <div id="help">
-            · 四则运算：<code>+ - * /</code>，乘方可写 <code>x^2</code> 或 <code>x**2</code><br>
-            · 省略乘号：<code>2x</code>、<code>3sin(x)</code>、<code>2(x+1)</code><br>
-            · 函数：<code>sin cos tan asin acos atan</code>、<code>sqrt abs exp</code>、<code>ln log log2</code>、<code>floor ceil sign</code>、<code>sinh cosh tanh</code><br>
-            · 常数：<code>pi</code>（π）、<code>e</code><br>
-            · 例：<code>sin(x)/x</code>、<code>e^(-x^2)</code>、<code>ln(x)+1</code><br>
-            · 前缀 <code>y=</code> 或 <code>f(x)=</code> 可写可不写
+            · 三种曲线自动识别：<code>y=f(x)</code>（如 <code>sin(x)</code>）、<code>隐式方程</code>（如 <code>x^2+y^2=4</code> 画圆，<code>x=2</code> 画竖线）、<code>参数曲线</code>（如 <code>(cos(t), sin(t))</code> 或 <code>x=cos(t), y=sin(t)</code>，末尾可加 <code>t=0..20</code>）<br>
+            · 反三角：<code>acos asin atan acot asec acsc</code>，也支持 <code>arccos arcsin arctan</code>、<code>cos^-1(x)</code> 和中文「反余弦(x)」；<code>acos</code> 就是反余弦<br>
+            · 三角与双曲：<code>sin cos tan cot sec csc</code>、<code>sinh cosh tanh coth sech csch</code> 及反双曲 <code>asinh acosh atanh</code>；<code>sin^2(x)</code> 表示 (sin x)²<br>
+            · 指对幂根：<code>exp ln lg log10 log2</code>、<code>log(x,底)</code>（如 <code>log(x,2)</code>）、<code>sqrt cbrt</code>、<code>x^(1/3)</code>（负数也能画出负半轴）、<code>e^x</code><br>
+            · 取整与其它：<code>floor ceil round trunc int frac abs sign mod</code>、<code>min max gcd lcm comb perm hypot atan2</code>、<code>gamma erf sinc step(fact)</code>、阶乘 <code>n!</code>、取模 <code>%</code><br>
+            · 分段函数：<code>if(条件, 值1, 值2)</code> 或 <code>piecewise(条件1,值1, 条件2,值2)</code>（可加最后一项作默认；未匹配区间不画，不会多出假直线）；条件写 <code>< <= > >= = !=</code>，支持 <code>条件 ? 值1 : 值2</code><br>
+            · 省事写法：绝对值直接写 <code>|x-1|</code>；<code>2x</code>、<code>xsin(x)</code>、<code>xy</code> 省略乘号；<code>sin x</code> 省略括号；<code>x²</code>、<code>π</code>、<code>√(x)</code>、<code>2·x</code>、<code>x−1</code> 都能识别；少打的右括号自动补齐<br>
+            · 常数：<code>pi</code>（π）、<code>e</code>、<code>tau</code>（2π）、<code>phi</code>（黄金分割）；前缀 <code>y=</code> 或 <code>f(x)=</code> 可写可不写<br>
+            · 提示：隐式方程与参数曲线会自动画出，但不参与零点/定积分计算（分析时请用 y=f(x) 形式）
           </div>
           <div class="sub-title">进阶功能</div>
           <div id="help2">
@@ -818,64 +838,263 @@
 <script>
 "use strict";
 /* ================= 表达式解析（无外部依赖） ================= */
-const FUNCS = {
-  sin:Math.sin, cos:Math.cos, tan:Math.tan,
-  asin:Math.asin, acos:Math.acos, atan:Math.atan,
-  sinh:Math.sinh, cosh:Math.cosh, tanh:Math.tanh,
-  sqrt:Math.sqrt, abs:Math.abs, exp:Math.exp,
-  ln:Math.log, log:Math.log10, log2:Math.log2,
-  floor:Math.floor, ceil:Math.ceil, sign:Math.sign, round:Math.round
-};
-const CONSTS = { pi:Math.PI, e:Math.E, "π":Math.PI };
+/* 实数幂：负数开奇次方根也能画出负半轴（如 x^(1/3)），非实数结果返回 NaN */
+function realPow(b,e){
+  if(b>=0 || e===0 || Number.isInteger(e)) return Math.pow(b,e);
+  if(!isFinite(b)||!isFinite(e)) return Math.pow(b,e);
+  for(let q=3;q<=61;q+=2){
+    const p=Math.round(e*q);
+    if(Math.abs(e-p/q)<1e-10){
+      if(p===0) return 1;
+      const r=Math.pow(-b,Math.abs(p)/q);
+      let val=(Math.abs(p)%2===1)?-r:r;
+      if(p<0) val=1/val;
+      return val;
+    }
+  }
+  return Math.pow(b,e);
+}
+/* Gamma（Lanczos 近似）与阶乘：非整数自动走 Gamma 延拓 */
+const GLANC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,
+  -176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function gammaFn(z){
+  if(Number.isInteger(z)&&z<=0) return NaN;
+  if(z<0.5) return Math.PI/(Math.sin(Math.PI*z)*gammaFn(1-z));
+  z-=1; let x=GLANC[0];
+  for(let i=1;i<9;i++) x+=GLANC[i]/(z+i);
+  const t=z+7.5;
+  return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+}
+function factorialFn(x){
+  if(x<0&&Number.isInteger(x)) return NaN;
+  if(Number.isInteger(x)){
+    if(x>170) return Infinity;
+    let r=1; for(let k=2;k<=x;k++) r*=k;
+    return r;
+  }
+  return gammaFn(x+1);
+}
+function erfFn(x){
+  const s=x<0?-1:1, ax=Math.abs(x), t=1/(1+0.3275911*ax);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-ax*ax);
+  return s*y;
+}
+function gcdFn(a,b){
+  a=Math.abs(Math.round(a)); b=Math.abs(Math.round(b));
+  if(!isFinite(a)||!isFinite(b)) return NaN;
+  while(b){ const t=b; b=a%b; a=t; }
+  return a;
+}
+function lcmFn(a,b){ a=Math.round(a); b=Math.round(b); if(!a||!b) return 0; return Math.abs(a*b)/gcdFn(a,b); }
+function permFn(n,k){
+  n=Math.round(n); k=Math.round(k);
+  if(k<0||k>n||!isFinite(n)) return NaN;
+  let r=1; for(let i=0;i<k;i++) r*=(n-i);
+  return r;
+}
+function combFn(n,k){
+  k=Math.round(k); if(k<0) return 0;
+  const kn=Math.round(n)-k;
+  if(kn>=0 && Number.isInteger(n)) return permFn(n,Math.min(k,kn))/factorialFn(Math.min(k,kn));
+  return gammaFn(n+1)/(gammaFn(k+1)*gammaFn(n-k+1));
+}
+function modFn(a,b){ if(!b) return NaN; return a-b*Math.floor(a/b); }
 
-function normalize(src){
-  return src.replace(/^\s*(y|f\s*\(\s*x\s*\))\s*=/i,"")
-    .replace(/\*\*/g,"^").replace(/×/g,"*").replace(/÷/g,"/")
+const FUNCS = {
+  sin:(x)=>Math.sin(x), cos:(x)=>Math.cos(x), tan:(x)=>Math.tan(x),
+  cot:(x)=>1/Math.tan(x), sec:(x)=>1/Math.cos(x), csc:(x)=>1/Math.sin(x),
+  asin:(x)=>Math.asin(x), acos:(x)=>Math.acos(x), atan:(x)=>Math.atan(x),
+  acot:(x)=>Math.PI/2-Math.atan(x), asec:(x)=>Math.acos(1/x), acsc:(x)=>Math.asin(1/x),
+  atan2:(y,x)=>Math.atan2(y,x),
+  sinh:(x)=>Math.sinh(x), cosh:(x)=>Math.cosh(x), tanh:(x)=>Math.tanh(x),
+  coth:(x)=>1/Math.tanh(x), sech:(x)=>1/Math.cosh(x), csch:(x)=>1/Math.sinh(x),
+  asinh:(x)=>Math.asinh(x), acosh:(x)=>Math.acosh(x), atanh:(x)=>Math.atanh(x),
+  acoth:(x)=>0.5*Math.log((x+1)/(x-1)), asech:(x)=>Math.acosh(1/x), acsch:(x)=>Math.asinh(1/x),
+  sqrt:(x)=>Math.sqrt(x), cbrt:(x)=>Math.cbrt(x), abs:(x)=>Math.abs(x), exp:(x)=>Math.exp(x),
+  pow:(a,b)=>realPow(a,b), hypot:(...v)=>Math.hypot(...v),
+  ln:(x)=>Math.log(x), log:(x,b)=>b===undefined?Math.log10(x):Math.log(x)/Math.log(b),
+  lg:(x)=>Math.log10(x), log10:(x)=>Math.log10(x), log2:(x)=>Math.log2(x),
+  floor:Math.floor, ceil:Math.ceil, round:Math.round,
+  trunc:(x)=>Math.trunc(x), int:Math.floor, frac:(x)=>x-Math.floor(x),
+  sign:Math.sign, sgn:Math.sign, mod:modFn,
+  min:(...v)=>Math.min(...v), max:(...v)=>Math.max(...v),
+  gcd:gcdFn, lcm:lcmFn, comb:combFn, perm:permFn,
+  fact:factorialFn, factorial:factorialFn, gamma:gammaFn, erf:erfFn,
+  sinc:(x)=>Math.abs(x)<1e-12?1:Math.sin(x)/x,
+  step:(x)=>x<0?0:1, heaviside:(x)=>x<0?0:1
+};
+/* 参数个数：[最少, 最多]（不列出默认 1 个） */
+const FN_ARITY={
+  log:[1,2], pow:[2,2], atan2:[2,2], hypot:[1,Infinity],
+  mod:[2,2], gcd:[2,2], lcm:[2,2], comb:[2,2], perm:[2,2],
+  min:[1,Infinity], max:[1,Infinity]
+};
+/* 常见教材别名统一映射到内部名字 */
+const ALIASES={
+  arcsin:"asin", arccos:"acos", arctan:"atan", arccot:"acot", arcsec:"asec", arccsc:"acsc",
+  arcsinh:"asinh", arccosh:"acosh", arctanh:"atanh", arsinh:"asinh", arcosh:"acosh", artanh:"atanh", arccoth:"acoth", arcsech:"asech", arccsch:"acsch"
+};
+/* sin^-1(x) 这类写法映射到反函数 */
+const INV_OF={sin:"asin",cos:"acos",tan:"atan",cot:"acot",sec:"asec",csc:"acsc",
+  sinh:"asinh",cosh:"acosh",tanh:"atanh",coth:"acoth",sech:"asech",csch:"acsch"};
+const CONSTS={ pi:Math.PI, e:Math.E, tau:2*Math.PI, phi:(1+Math.sqrt(5))/2, inf:Infinity, true:1, false:0 };
+
+const MATCH_NAMES=Array.from(new Set(
+  Object.keys(FUNCS).concat(Object.keys(ALIASES),Object.keys(CONSTS),["x","y","t","if","piecewise"])
+)).sort((a,b)=>b.length-a.length||a.localeCompare(b));
+
+function splitTopComma(s){
+  const out=[]; let depth=0, last=0;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==="(") depth++;
+    else if(c===")") depth=Math.max(0,depth-1);
+    else if(c===","&&depth===0){ out.push(s.slice(last,i)); last=i+1; }
+  }
+  out.push(s.slice(last));
+  return out.map(x=>x.trim());
+}
+
+function normalize(src, keepPrefix){
+  let s=String(src||"");
+  s=s.replace(/\r?\n/g," ");
+  if(!keepPrefix) s=s.replace(/^\s*(y|z|f\s*\(\s*x\s*(?:,\s*y\s*)?\))\s*=\s*/i,"");
+  /* 常见 Unicode 与中文写法归一 */
+  const cnMap=[["反余弦","acos"],["反正弦","asin"],["反正切","atan"],["反余切","acot"],
+    ["正弦","sin"],["余弦","cos"],["正切","tan"],["余切","cot"]];
+  cnMap.forEach(([w,f])=>{ s=s.split(w).join(f+" "); });
+  const sup={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9"};
+  s=s.replace(/⁻¹/g,"^-1").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,(c)=>"^"+sup[c]);
+  /* log_2(x) → log(x, 2)（只匹配不含括号嵌套的简单写法） */
+  s=s.replace(/log_\s*([0-9]+(?:\.[0-9]+)?)\s*\(([^()]*)\)/gi,"log($2,$1)");
+  s=s.replace(/\*\*/g,"^").replace(/×/g,"*").replace(/÷/g,"/")
+    .replace(/[·⋅]/g,"*").replace(/[−–]/g,"-")
+    .replace(/≤/g,"<=").replace(/≥/g,">=").replace(/≠/g,"!=")
     .replace(/（/g,"(").replace(/）/g,")").replace(/，/g,",")
+    .replace(/√/g,"sqrt ").replace(/°/g,"*pi/180")
     .replace(/π/g,"pi").replace(/\s+/g," ").trim();
+  /* 少打的右括号自动补齐，手机上不用为找一个 ")" 来回移光标 */
+  let depth=0;
+  for(let i=0;i<s.length;i++){ if(s[i]==="(") depth++; else if(s[i]===")") depth=Math.max(0,depth-1); }
+  if(depth>0) s+=")".repeat(depth);
+  return s;
 }
 
 function tokenize(src){
   const toks=[]; let i=0;
+  const isDigit=(ch)=>ch!==undefined&&ch>="0"&&ch<="9";
   while(i<src.length){
     const c=src[i];
-    if(c===" "){i++;continue;}
-    if(/[0-9.]/.test(c)){
-      let j=i; while(j<src.length && /[0-9.]/.test(src[j])) j++;
-      const s=src.slice(i,j);
-      if(!/^\d*\.?\d+$/.test(s)) throw "数字格式不对："+s;
-      toks.push({t:"num",v:parseFloat(s)}); i=j; continue;
+    if(/\s/.test(c)){i++;continue;}
+    if(isDigit(c)||(c==="."&&isDigit(src[i+1]))){
+      let j=i; while(j<src.length&&isDigit(src[j])) j++;
+      if(j<src.length&&src[j]==="."){ j++; while(j<src.length&&isDigit(src[j])) j++; }
+      if(j<src.length&&(src[j]==="e"||src[j]==="E")){
+        let k=j+1; if(src[k]==="+"||src[k]==="-") k++;
+        if(isDigit(src[k])){ k++; while(k<src.length&&isDigit(src[k])) k++; j=k; }
+      }
+      const str=src.slice(i,j);
+      toks.push({t:"num",v:parseFloat(str)}); i=j; continue;
     }
     if(/[a-zA-Z]/.test(c)){
-      let j=i; while(j<src.length && /[a-zA-Z0-9_]/.test(src[j])) j++;
-      toks.push({t:"ident",v:src.slice(i,j).toLowerCase()}); i=j; continue;
+      let hit=null;
+      for(let m=0;m<MATCH_NAMES.length;m++){
+        const w=MATCH_NAMES[m];
+        if(src.startsWith(w,i)){ hit=w; break; }
+      }
+      if(hit){ toks.push({t:"ident",v:ALIASES[hit]||hit,raw:hit}); i+=hit.length; continue; }
+      let j=i; while(j<src.length&&/[a-zA-Z0-9_]/.test(src[j])) j++;
+      toks.push({t:"ident",v:src.slice(i,j).toLowerCase(),raw:src.slice(i,j)}); i=j; continue;
     }
-    if("+-*/^(),".includes(c)){ toks.push({t:c}); i++; continue; }
-    throw "无法识别的符号："+c;
+    const two=src.slice(i,i+2);
+    if(two==="<="||two===">="||two==="=="||two==="!="||two==="&&"){ toks.push({t:two}); i+=2; continue; }
+    if(c==="|"){ toks.push({t:"bar"}); i++; continue; }
+    if("+-*/^%,()<>!=?:".includes(c)){
+      if(c==="="){ toks.push({t:"=="}); i++; continue; }
+      toks.push({t:c}); i++; continue;
+    }
+    throw "无法识别的符号「"+c+"」（乘号写 * 或省略，除号写 /，乘方写 ^）";
   }
-  // 补全省略的乘号：2x、3(x+1)、2sin(x)、(x+1)(x-1)、x(x+1)
-  const out=[];
+  /* 先把绝对值竖线区分成开/闭，避免省略乘号把 |x-1| 的右竖线当成乘法 */
+  const canEnd=(tk)=>!!tk&&(tk.t==="num"||tk.t===")"||tk.t==="!"||tk.t==="barClose"||(tk.t==="ident"&&!(tk.v in FUNCS)&&tk.v!=="if"&&tk.v!=="piecewise"));
+  const marked=[]; let barDepth=0;
   for(let k=0;k<toks.length;k++){
-    const p=out[out.length-1], c=toks[k];
+    const tk=toks[k];
+    if(tk.t==="bar"){
+      const prev=marked[marked.length-1];
+      if(barDepth>0&&canEnd(prev)){ marked.push({t:"barClose"}); barDepth--; }
+      else { marked.push({t:"barOpen"}); barDepth++; }
+    }else marked.push(tk);
+  }
+  while(barDepth>0){ marked.push({t:"barClose"}); barDepth--; }
+  /* 省略乘号：2x、3sin(x)、xsin(x)、(x+1)(x-1)、xy、2|x|。隐式 * 带 implicit 标记 */
+  const out=[];
+  for(let k=0;k<marked.length;k++){
+    const p=out[out.length-1], c=marked[k];
     if(p){
-      const pVal = p.t==="num" || p.t===")" || (p.t==="ident" && !FUNCS[p.v]);
-      const cVal = c.t==="num" || c.t==="ident" || c.t==="(";
-      if(pVal && cVal) out.push({t:"*"});
+      const pVal = p.t==="num" || p.t===")" || p.t==="!" || p.t==="barClose" || (p.t==="ident" && !(p.v in FUNCS) && p.v!=="if" && p.v!=="piecewise");
+      const cVal = c.t==="num" || c.t==="ident" || c.t==="(" || c.t==="barOpen";
+      if(pVal && cVal) out.push({t:"*",implicit:true});
     }
     out.push(c);
   }
   return out;
 }
 
-/* 递归下降 → 编译成闭包，安全无 eval。统一按 f(x,y) 编译：二维只用 x，三维用 x、y */
+function editDist(a,b){
+  const m=a.length,n=b.length,dp=new Array(n+1);
+  for(let j=0;j<=n;j++) dp[j]=j;
+  for(let i=1;i<=m;i++){
+    let prev=dp[0]; dp[0]=i;
+    for(let j=1;j<=n;j++){
+      const tmp=dp[j];
+      dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));
+      prev=tmp;
+    }
+  }
+  return dp[n];
+}
+function suggestFn(raw){
+  const name=raw.toLowerCase();
+  const pool=Object.keys(FUNCS).concat(Object.keys(ALIASES),["piecewise","if"]);
+  const scored=pool.map(k=>({k,d:editDist(name,k),pref:k.startsWith(name.slice(0,2))||name.startsWith(k)}))
+    .filter(x=>x.d<=2||x.pref)
+    .sort((p,q)=>p.d-q.d||p.k.length-q.k.length);
+  const uniq=[]; scored.forEach(x=>{ if(uniq.indexOf(x.k)<0&&uniq.length<3) uniq.push(x.k); });
+  return uniq;
+}
+
+/* 递归下降 → 编译成闭包，安全无 eval。统一按 f(x,y) 编译 */
 function compile(src){
   const s=normalize(src);
   if(!s) throw "表达式为空";
   const toks=tokenize(s);
   let pos=0;
   const peek=()=>toks[pos];
-  const eat=(t)=>{ if(!peek()||peek().t!==t) throw "缺少 \u201c"+t+"\u201d"; pos++; };
+  const eat=(t)=>{ if(!peek()||peek().t!==t) throw "这里缺少「"+t+"」"; pos++; };
 
+  function parseTernary(){
+    const c=parseCompare();
+    if(peek()&&peek().t==="?"){
+      pos++; const a=parseTernary(); eat(":"); const b=parseTernary();
+      return (x,y)=>c(x,y)?a(x,y):b(x,y);
+    }
+    return c;
+  }
+  function parseCompare(){
+    let node=parseExpr();
+    while(peek()&&["<","<=",">",">=","==","!=","&&"].includes(peek().t)){
+      const op=toks[pos++].t, r=parseExpr(), l=node;
+      if(op==="<") node=(a,b)=>((l(a,b)<r(a,b))?1:0);
+      else if(op==="<=") node=(a,b)=>((l(a,b)<=r(a,b))?1:0);
+      else if(op===">") node=(a,b)=>((l(a,b)>r(a,b))?1:0);
+      else if(op===">=") node=(a,b)=>((l(a,b)>=r(a,b))?1:0);
+      else if(op==="==") node=(a,b)=>((l(a,b)===r(a,b))?1:0);
+      else if(op==="&&") node=(a,b)=>((l(a,b)!==0&&r(a,b)!==0)?1:0);
+      else node=(a,b)=>((l(a,b)!==r(a,b))?1:0);
+    }
+    return node;
+  }
   function parseExpr(){
     let node=parseTerm();
     while(peek() && (peek().t==="+"||peek().t==="-")){
@@ -886,9 +1105,11 @@ function compile(src){
   }
   function parseTerm(){
     let node=parseUnary();
-    while(peek() && (peek().t==="*"||peek().t==="/")){
+    while(peek() && (peek().t==="*"||peek().t==="/"||peek().t==="%")){
       const op=toks[pos++].t, r=parseUnary(), l=node;
-      node = op==="*" ? (a,b)=>l(a,b)*r(a,b) : (a,b)=>l(a,b)/r(a,b);
+      if(op==="*") node=(a,b)=>l(a,b)*r(a,b);
+      else if(op==="/") node=(a,b)=>l(a,b)/r(a,b);
+      else node=(a,b)=>l(a,b)%r(a,b);
     }
     return node;
   }
@@ -900,42 +1121,144 @@ function compile(src){
     return parsePower();
   }
   function parsePower(){
-    const base=parseAtom();
+    const base=parseFactorial();
     if(peek() && peek().t==="^"){
       pos++;
-      const exp=parseUnary(); // 右结合，且允许 2^-x
-      return (a,b)=>Math.pow(base(a,b),exp(a,b));
+      const exp=parseUnary();
+      return (a,b)=>realPow(base(a,b),exp(a,b));
     }
     return base;
   }
+  function parseFactorial(){
+    let n=parseAtom();
+    while(peek()&&peek().t==="!"){
+      pos++; const prev=n; n=(a,b)=>factorialFn(prev(a,b));
+    }
+    return n;
+  }
+  /* 函数省略括号时的参数：sin x、sin -x、sin x^2、sin2x；遇到 + - * / 等二元运算符就停 */
+  function parseBareArg(){
+    if(peek()&&peek().t==="-"){ pos++; const r=parsePower(); return (a,b)=>-r(a,b); }
+    if(peek()&&peek().t==="num"){
+      let node=parsePower();
+      while(peek()&&peek().t==="*"&&peek().implicit&&(peekN(1)&&(peekN(1).t==="ident"||peekN(1).t==="num"||peekN(1).t==="("))){
+        pos++; const r=parsePower(), l=node; node=(a,b)=>l(a,b)*r(a,b);
+      }
+      return node;
+    }
+    return parsePower();
+  }
+  function peekN(k){ return toks[pos+k]; }
+
   function parseAtom(){
     const tk=peek();
     if(!tk) throw "表达式不完整";
     if(tk.t==="num"){ pos++; const v=tk.v; return ()=>v; }
-    if(tk.t==="("){ pos++; const n=parseExpr(); eat(")"); return n; }
+    if(tk.t==="("){ pos++; const n=parseTernary(); eat(")"); return n; }
+    if(tk.t==="barOpen"){
+      pos++; const inner=parseTernary();
+      if(!peek()||peek().t!=="barClose") throw "绝对值缺少右竖线「|」";
+      pos++;
+      return (a,b)=>Math.abs(inner(a,b));
+    }
     if(tk.t==="ident"){
       pos++;
-      const name=tk.v;
+      const name=tk.v, rawName=tk.raw||name;
       if(name==="x") return (a)=>a;
       if(name==="y") return (a,b)=>b;
       if(name==="t") return (a)=>a;
       if(name in CONSTS){ const v=CONSTS[name]; return ()=>v; }
-      if(FUNCS[name]){
+      if(name==="if"){
         eat("(");
-        const arg=parseExpr();
-        eat(")");
-        const f=FUNCS[name];
-        return (a,b)=>f(arg(a,b));
+        if(!peek()||peek().t!==")"){
+          const c=parseTernary(); eat(","); const t=parseTernary(); eat(","); const f=parseTernary();
+          eat(")");
+          return (a,b)=>c(a,b)?t(a,b):f(a,b);
+        }
+        throw "if 的写法是 if(条件, 真值, 假值)";
       }
-      throw "不认识 \u201c"+name+"\u201d（二维用 x，曲面用 x、y，空间曲线用 t）";
+      if(name==="piecewise"){
+        eat("(");
+        const list=[];
+        if(peek()&&peek().t===")") throw "piecewise 里至少要有一对「条件, 值」";
+        for(;;){
+          list.push(parseTernary());
+          if(peek()&&peek().t===","){ pos++; continue; }
+          eat(")"); break;
+        }
+        if(list.length<2) throw "piecewise 的写法是 piecewise(条件1, 值1, 条件2, 值2, ...)";
+        return (a,b)=>{
+          for(let i=0;i+1<list.length;i+=2){
+            if(list[i](a,b)!==0) return list[i+1](a,b);
+          }
+          return (list.length%2===1)?list[list.length-1](a,b):NaN;
+        };
+      }
+      if(FUNCS[name]){
+        /* 支持 sin^2(x)、cos^3 x、sin^-1(x) / arccos 之外的教材常见写法 */
+        let pExp=null;
+        if(peek()&&peek().t==="^"){
+          let q=1, neg=false;
+          if(peekN(q)&&peekN(q).t==="-"){ neg=true; q++; }
+          const numTk=peekN(q);
+          let after=peekN(q+1), extra=0;
+          if(after&&after.t==="*"&&after.implicit){ after=peekN(q+2); extra=1; }
+          const canArg=after&&(after.t==="("||after.t==="barOpen"||after.t==="num"||after.t==="ident"||after.t==="-");
+          if(numTk&&numTk.t==="num"&&canArg){ pExp=(neg?-1:1)*numTk.v; pos+=q+1+extra; }
+        }
+        const args=[];
+        if(peek()&&peek().t==="("){
+          pos++;
+          if(peek()&&peek().t===")"){
+            eat(")");
+          }else{
+            for(;;){
+              args.push(parseTernary());
+              if(peek()&&peek().t===","){ pos++; continue; }
+              eat(")"); break;
+            }
+          }
+        }else{
+          args.push(parseBareArg());
+        }
+        const range=FN_ARITY[name]||[1,1];
+        if(args.length<range[0]||args.length>range[1]){
+          const want=range[0]===range[1]?String(range[0])+" 个":(range[1]===Infinity?("至少 "+range[0]+" 个"):(range[0]+"~"+range[1]+" 个"));
+          throw "「"+rawName+"」需要 "+want+"参数，这里给了 "+args.length+" 个";
+        }
+        const fn=FUNCS[name];
+        let call;
+        if(args.length===1){ const a0=args[0]; call=(x,y)=>fn(a0(x,y)); }
+        else if(args.length===2){ const a0=args[0],a1=args[1]; call=(x,y)=>fn(a0(x,y),a1(x,y)); }
+        else call=(x,y)=>fn.apply(null,args.map(g=>g(x,y)));
+        if(pExp!==null){
+          if(pExp===-1&&INV_OF[name]){
+            const inv=FUNCS[INV_OF[name]];
+            if(args.length===1){ const a0=args[0]; return (x,y)=>inv(a0(x,y)); }
+          }
+          const pc=call, pw=pExp; return (x,y)=>realPow(pc(x,y),pw);
+        }
+        return call;
+      }
+      const sg=suggestFn(rawName);
+      throw "不认识「"+rawName+"」（变量：二维 x，曲面 x、y，曲线 t）"+(sg.length?("。你是不是想写 "+sg.join("、")+"？"):"");
     }
-    throw "这里不该出现 \u201c"+tk.t+"\u201d";
+    throw "这里不该出现「"+tk.t+"」";
   }
 
-  const fn=parseExpr();
-  if(pos<toks.length) throw "表达式末尾有多余内容";
-  fn(1,1); fn(-1,0.5); // 试运行
-  return fn;
+  try{
+    const fn=parseTernary();
+    if(pos<toks.length) throw "表达式末尾有多余内容「"+((toks[pos]&&toks[pos].raw)||(toks[pos]&&toks[pos].t))+"」，检查乘号或括号";
+    fn(1,1); fn(-1,0.5);
+    return fn;
+  }catch(err){
+    /* 正在输入半截表达式（如 arccos( 或 2x+）时不急着亮红错，打完数字/变量立刻出图 */
+    const rs=String(src||"").trim();
+    const typing=/(?:\(|,|\+|-|\*|\/|\^|%|:|\?|<|<=|>|>=|=)\s*$/.test(rs);
+    const msg=err&&err.message?err.message:String(err);
+    if(typing&&msg.indexOf("不认识")<0){ const e=new Error(msg); e.incomplete=true; throw e; }
+    throw msg;
+  }
 }
 
 /* ================= 主题 ================= */
@@ -1095,14 +1418,109 @@ function focusFnInput(id){
   if(el){ el.focus(); try{ el.select(); }catch(_){} }
 }
 function tryCompile(item){
-  if(!item.expr.trim()){ item.fn=null; item.error=null; return; }
-  try{ item.fn=compile(item.expr); item.error=null; }
-  catch(e){ item.fn=null; item.error=String(e); }
+  item.fn=null; item.impl=null; item.param=null; item.error=null; item._ic=null;
+  const raw=(item.expr||"").trim();
+  if(!raw){ item.kind=""; return; }
+  try{
+    /* 1. 参数曲线：x=..., y=... 或 (x(t), y(t))，可追加 t=0..20 */
+    const sKeep=normalize(raw,true);
+    const body=unwrapParens(sKeep), parts=splitTopComma(body);
+    const wrapped=body!==sKeep;
+    if(parts.length>=2&&parts.length<=3){
+      const xIdx=parts.findIndex(p=>/^x\s*=/i.test(p));
+      const yIdx=parts.findIndex(p=>/^y\s*=/i.test(p));
+      let p0, p1, rest;
+      if(xIdx>=0&&yIdx>=0&&xIdx!==yIdx){
+        p0=parts[xIdx].replace(/^x\s*=\s*/i,""); p1=parts[yIdx].replace(/^y\s*=\s*/i,"");
+        rest=parts.filter((_,i)=>i!==xIdx&&i!==yIdx);
+      }else if(!/[=<>]/.test(parts[0])&&!/[=<>]/.test(parts[1])){
+        const hasT=/(^|[^a-z])t([^a-z]|$)/i.test(parts[0]+" "+parts[1]);
+        if(wrapped||hasT){ p0=parts[0]; p1=parts[1]; rest=parts.slice(2); }
+      }
+      if(p0!==undefined&&p1!==undefined){
+        let t0=-Math.PI,t1=Math.PI;
+        if(rest.length){
+          const r=parseTRange(rest[0]);
+          if(!r) throw "参数范围写法：t=0..6.28（写在两条参数式后面）";
+          t0=r[0]; t1=r[1];
+        }
+        const fx=compile(p0), fy=compile(p1);
+        fx(t0); fy(t0); fx(t1); fy(t1);
+        item.param={fx:fx,fy:fy,t0:t0,t1:t1};
+        item.kind="param";
+        return;
+      }
+    }
+    /* 2. 隐式方程：x^2+y^2=4、y^2=x（不带开头的 y= 函数前缀） */
+    const sEq=normalize(raw,false);
+    const eqPos=findTopEquals(sEq);
+    if(eqPos>=0){
+      const left=sEq.slice(0,eqPos).trim(), right=sEq.slice(eqPos+1).trim();
+      if(!left||!right) throw "等号两边都要有表达式，例如 x^2+y^2=4";
+      const L=compile(left), R=compile(right);
+      L(1,1); R(1,1); L(0,0); R(0,0);
+      item.impl=(x,y)=>L(x,y)-R(x,y);
+      item.kind="impl";
+      return;
+    }
+    /* 3. 显式函数 y=f(x) */
+    if(/(^|[^a-zA-Z])y([^a-zA-Z]|$)/i.test(sEq)){
+      throw "二维函数自变量请写 x（若是 x 与 y 的关系式，直接写等号两边即可，如 x^2+y^2=4）";
+    }
+    item.fn=compile(raw); item.kind="fn";
+  }catch(e){ item.fn=null; item.impl=null; item.param=null; item.kind=""; item.error=(e&&e.incomplete)?null:(e&&e.message?e.message:String(e)); }
+}
+function unwrapParens(s){
+  s=s.trim();
+  if(s[0]!=="("||s[s.length-1]!==")") return s;
+  let depth=0;
+  for(let i=0;i<s.length;i++){
+    if(s[i]==="(") depth++;
+    else if(s[i]===")"){ depth--; if(depth===0&&i<s.length-1) return s; }
+  }
+  return s.slice(1,-1).trim();
+}
+function findTopEquals(s){
+  let depth=0, found=-1;
+  for(let i=0;i<s.length;i++){
+    const c=s[i];
+    if(c==="(") depth++;
+    else if(c===")") depth=Math.max(0,depth-1);
+    else if(c==="="&&depth===0){
+      const prev=s[i-1], next=s[i+1];
+      if(prev==="="||prev==="<"||prev===">"||prev==="!"||next==="=") continue;
+      if(found>=0) throw "一个方程里只写一个等号（分段条件请放进 piecewise 或 if 的括号里）";
+      found=i;
+    }
+  }
+  return found;
+}
+function parseTRange(part){
+  let t=part.trim().replace(/^t\s*=\s*/i,"").trim();
+  const pieces=t.split(/\.\.|~|:/).map(x=>x.trim());
+  if(pieces.length!==2) return null;
+  try{
+    const f0=compile(pieces[0]), f1=compile(pieces[1]);
+    const a=f0(0,0), b=f1(0,0);
+    if(!isFinite(a)||!isFinite(b)||a===b||Math.abs(b-a)>1e6) return null;
+    return [a,b];
+  }catch(_){ return null; }
 }
 
 /* ================= 面板渲染 ================= */
 const listEl=document.getElementById("fn-list");
 let freshIds=new Set();
+function refreshFnMeta(div,item){
+  const kd=div.querySelector(".fn-kind");
+  if(kd){
+    const f2=(v)=>Number(v.toFixed(2)).toString();
+    if(item.param&&isFinite(item.param.t0)) kd.textContent="参数曲线 t∈["+f2(item.param.t0)+", "+f2(item.param.t1)+"] · 不参与积分";
+    else if(item.impl) kd.textContent="隐式方程 · 自动贴合视野 · 不参与积分";
+    else kd.textContent="";
+  }
+  const db=div.querySelector(".fn-deriv");
+  if(db) db.style.display=(item.impl||item.param)?"none":"";
+}
 function renderList(){
   listEl.innerHTML="";
   state.fns.forEach(item=>{
@@ -1116,15 +1534,19 @@ function renderList(){
         '<button class="fn-deriv'+(item.deriv?" on":"")+'" title="显示/隐藏导函数 f′(x)">f′</button>'+
         '<button class="fn-del" title="删除">✕</button>'+
       '</div>'+
+      '<div class="fn-kind"></div>'+
       '<div class="fn-error"></div>';
     const input=div.querySelector(".fn-input");
     input.value=item.expr;
+    div.querySelector(".fn-input").placeholder="如 acos(x)、x^2+y^2=4";
     div.querySelector(".fn-error").textContent=item.error||"";
+    refreshFnMeta(div,item);
     input.addEventListener("input",()=>{
       item.expr=input.value;
       tryCompile(item);
       div.classList.toggle("has-error",!!item.error);
       div.querySelector(".fn-error").textContent=item.error||"";
+      refreshFnMeta(div,item);
       fnListChanged();
       draw(); scheduleAnalysis();
     });
@@ -1181,13 +1603,26 @@ function renderList(){
   freshIds.clear();
 }
 
-const PRESETS=["sin(x)","x^2","x^3-3x","1/x","tan(x)","e^x","ln(x)","sqrt(x)","sin(x)/x","abs(x)","e^(-x^2)","sin(x)+cos(2x)"];
+const PRESET_GROUPS=[
+  {title:"反三角与常用", items:["acos(x)","asin(x)","atan(x)","sin(x)","cos(x)","tan(x)"]},
+  {title:"幂与根（含负数开根）", items:["x^(1/3)","x^(2/3)","cbrt(x)","sqrt(x)","2^x","log(x,2)"]},
+  {title:"分段、绝对值与取整", items:["piecewise(x<0,-x,x>=0,x^2)","if(x>0,ln(x),x+1)","|sin(x)|","floor(x)","frac(x)","sinc(x)"]},
+  {title:"圆与隐式方程（直接写等号）", items:["x^2+y^2=4","x^2/4+y^2=1","x^2-y^2=1","x*y=1","x^2+y^2=4+2sin(4atan2(y,x))"]},
+  {title:"参数曲线（x(t), y(t)）", items:["(cos(t), sin(t))","(2cos(t), sin(t))","(cos(t)^3, sin(t)^3)","(sin(3t), sin(2t))","(t*cos(t), t*sin(t), t=0..16)"]}
+];
 const presetsEl=document.getElementById("presets");
-PRESETS.forEach(p=>{
-  const b=document.createElement("button");
-  b.className="preset"; b.textContent=p;
-  b.addEventListener("click",()=>{ addFn(p); closePanelOnMobile(); });
-  presetsEl.appendChild(b);
+PRESET_GROUPS.forEach(g=>{
+  const wrap=document.createElement("div"); wrap.className="pg-group";
+  const h=document.createElement("div"); h.className="pg-title"; h.textContent=g.title;
+  const row=document.createElement("div"); row.className="pg-items";
+  g.items.forEach(p=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="preset"; b.textContent=p.length>22?p.slice(0,21)+"…":p;
+    b.title=p;
+    b.addEventListener("click",()=>{ addFn(p); closePanelOnMobile(); });
+    row.appendChild(b);
+  });
+  wrap.appendChild(h); wrap.appendChild(row); presetsEl.appendChild(wrap);
 });
 document.getElementById("add-fn").addEventListener("click",()=>{ if(window.accOpen) window.accOpen("fn"); addFn("",true); });
 
@@ -1256,6 +1691,77 @@ function stopAnim(){
 }
 
 /* 画一条曲线；渐近线处自动断笔；动画时只画到 revealX 为止 */
+/* 参数曲线：按 t 采样，超出屏幕太远处自动断笔 */
+function strokeParam(prm,color){
+  const N=Math.min(2600,Math.max(1000,Math.round(W*2)));
+  ctx.save();
+  ctx.strokeStyle=color; ctx.lineWidth=2.2; ctx.lineJoin="round"; ctx.lineCap="round";
+  ctx.beginPath();
+  let pen=false, px0=0, py0=0;
+  for(let i=0;i<=N;i++){
+    const t=prm.t0+(prm.t1-prm.t0)*i/N;
+    let x,y;
+    try{ x=prm.fx(t); y=prm.fy(t); }catch(_){ pen=false; continue; }
+    if(!isFinite(x)||!isFinite(y)){ pen=false; continue; }
+    const px=toPxX(x), py=toPxY(y);
+    const farJump=pen&&(Math.hypot(px-px0,py-py0)>Math.max(W,H)*1.5 || (Math.abs(py)>H*4&&Math.abs(py0)>H*4&&((py<0)!==(py0<0))));
+    if(!pen||farJump){ ctx.moveTo(px,py); pen=true; }
+    else ctx.lineTo(px,py);
+    px0=px; py0=py;
+  }
+  ctx.stroke(); ctx.restore();
+}
+
+/* 隐式方程 F(x,y)=0：视野网格上的 marching squares，零连线跨奇点，路径按视野缓存 */
+function strokeImplicit(item){
+  const v=state.view, key=[W,H,v.cx,v.cy,v.sx,v.sy].join(",");
+  let cache=item._ic;
+  if(!cache||cache.key!==key){
+    const xmin=toMathX(0), xmax=toMathX(W), ymin=toMathY(H), ymax=toMathY(0);
+    const nx=Math.min(200,Math.max(50,Math.round(W/5)));
+    const ny=Math.min(160,Math.max(40,Math.round(H/5)));
+    const vs=new Float64Array((nx+1)*(ny+1)), ok=new Uint8Array(vs.length);
+    const dx=(xmax-xmin)/nx, dy=(ymax-ymin)/ny;
+    for(let i=0;i<=nx;i++){
+      const x=xmin+i*dx;
+      for(let j=0;j<=ny;j++){
+        let val=NaN; try{ val=item.impl(x,ymin+j*dy); }catch(_){}
+        const k=i*(ny+1)+j;
+        if(isFinite(val)&&Math.abs(val)<1e8){ vs[k]=val; ok[k]=1; }
+      }
+    }
+    const segs=[];
+    for(let i=0;i<nx;i++){
+      for(let j=0;j<ny;j++){
+        const k00=i*(ny+1)+j, k10=(i+1)*(ny+1)+j, k11=(i+1)*(ny+1)+(j+1), k01=i*(ny+1)+(j+1);
+        if(!(ok[k00]&&ok[k10]&&ok[k11]&&ok[k01])) continue;
+        const x0=xmin+i*dx, x1=x0+dx, y0=ymin+j*dy, y1=y0+dy;
+        const corners=[[x0,y0,vs[k00]],[x1,y0,vs[k10]],[x1,y1,vs[k11]],[x0,y1,vs[k01]]];
+        const pts=[];
+        for(let e=0;e<4;e++){
+          const A=corners[e], B=corners[(e+1)%4];
+          if((A[2]<0)!==(B[2]<0)){
+            const t=A[2]/(A[2]-B[2]);
+            pts.push([A[0]+(B[0]-A[0])*t, A[1]+(B[1]-A[1])*t]);
+          }
+        }
+        if(pts.length>=2){ segs.push([pts[0],pts[1]]); }
+        if(pts.length>=4){ segs.push([pts[2],pts[3]]); }
+      }
+    }
+    cache={key:key,segs:segs};
+    item._ic=cache;
+  }
+  ctx.save();
+  ctx.strokeStyle=item.color; ctx.lineWidth=2.2; ctx.lineCap="round";
+  ctx.beginPath();
+  for(let i=0;i<cache.segs.length;i++){
+    const a=cache.segs[i][0], b=cache.segs[i][1];
+    ctx.moveTo(toPxX(a[0]),toPxY(a[1])); ctx.lineTo(toPxX(b[0]),toPxY(b[1]));
+  }
+  ctx.stroke(); ctx.restore();
+}
+
 function strokeCurve(fn,color,samples,dashed){
   ctx.strokeStyle=color;
   ctx.lineWidth=dashed?1.6:2.2;
@@ -1376,6 +1882,13 @@ function render(){
   }
   if(ax>=0&&ax<=W&&ay>=0&&ay<=H){ ctx.fillText("0",ax-6,ay+14); }
   ctx.textAlign="left";
+
+  /* 隐式方程与参数曲线 */
+  state.fns.forEach(item=>{
+    if(!item.visible) return;
+    if(item.impl) strokeImplicit(item);
+    else if(item.param) strokeParam(item.param,item.color);
+  });
 
   /* 分析对象：积分区域 + 极值/拐点 */
   const tgt=getTarget();
@@ -2478,7 +2991,7 @@ function tryCompile3(item){
   try{
     const e=item.expr.trim().replace(/^z\s*=\s*/i,"");
     item.fn=compile(e); item.error=null;
-  }catch(err){ item.fn=null; item.error=String(err); }
+  }catch(err){ item.fn=null; item.error=(err&&err.incomplete)?null:(err&&err.message?err.message:String(err)); }
   item._grid=null;
 }
 function pushSurf(expr,opts){
@@ -2568,13 +3081,13 @@ function tryCompileCurve(item){
   item.fn=null; item.error=null;
   const raw=(item.expr||"").trim();
   if(!raw) return;
-  const parts=raw.split(",").map(x=>x.trim());
-  if(parts.length!==3){ item.error="需要三段：x(t), y(t), z(t)"; return; }
+  const parts=splitTopComma(normalize(raw,true)).map(p=>p.replace(/^[xyz]\s*=\s*/i,""));
+  if(parts.length!==3){ item.error="需要三段 x(t), y(t), z(t)；二维参数曲线可直接在「函数」里写 (x(t), y(t))"; return; }
   try{
     const fx=compile(parts[0]), fy=compile(parts[1]), fz=compile(parts[2]);
     fx(0.5); fy(0.5); fz(0.5);
     item.fn={x:fx,y:fy,z:fz}; item.error=null;
-  }catch(err){ item.fn=null; item.error=String(err); }
+  }catch(err){ item.fn=null; item.error=(err&&err.incomplete)?null:(err&&err.message?err.message:String(err)); }
 }
 function pushCurve(expr,opts){
   opts=opts||{};
@@ -2782,11 +3295,35 @@ function loadState(){
   }catch(_){ return null; }
 }
 
-/* ================= 符号键盘 ================= */
-const KEYPAD=[["x","x"],["x²","^2"],["^","^"],["(","("],[")",")"],["÷","/"],["×","*"],["π","pi"],
-  ["sin","sin("],["cos","cos("],["tan","tan("],["√","sqrt("],["ln","ln("],["eˣ","e^("],
-  ["|x|","abs("],["−","-"]];
-let lastInput=null;
+/* ================= 符号键盘（分组标签） ================= */
+const KP_TABS=[
+  {id:"base", label:"常用", keys:[
+    ["x","x"],["x²","^2"],["xⁿ","^"],["(", "("],[" )",")"],["÷","/"],["×","*"],["π","pi"],
+    ["sin","sin("],["cos","cos("],["tan","tan("],["√","sqrt("],["asin","asin("],["acos","acos("],["atan","atan("],
+    ["ln","ln("],["lg","lg("],["eˣ","e^("],["|x|","abs("],["−","-"],["+","+"],["!","!"]
+  ]},
+  {id:"inv", label:"反三角", keys:[
+    ["arccos","arccos("],["arcsin","arcsin("],["arctan","arctan("],["arccot","acot("],["arcsec","asec("],["arccsc","acsc("],
+    ["acos","acos("],["asin","asin("],["atan","atan("],["cos⁻¹","cos^-1("],["sin⁻¹","sin^-1("],["tan⁻¹","tan^-1("]
+  ]},
+  {id:"trig", label:"三角", keys:[
+    ["sin","sin("],["cos","cos("],["tan","tan("],["cot","cot("],["sec","sec("],["csc","csc("],
+    ["sin²","sin^2("],["cos²","cos^2("],["tan²","tan^2("],["sinh","sinh("],["cosh","cosh("],["tanh","tanh("],
+    ["coth","coth("],["sech","sech("],["csch","csch("],["asinh","asinh("],["acosh","acosh("],["atanh","atanh("]
+  ]},
+  {id:"more", label:"更多", keys:[
+    ["logᵦ","log($x, 2)"],["log₂","log2("],["log₁₀","log10("],["³√","cbrt("],
+    ["min","min($x, 1)"],["max","max($x, 0)"],["floor","floor("],["ceil","ceil("],
+    ["round","round("],["frac","frac("],["sgn","sign("],["mod","mod($x, 3)"],
+    ["gcd","gcd($x, 6)"],["阶乘","!"],["erf","erf("],["gamma","gamma("],
+    ["sinc","sinc("],["step","heaviside("],["hypot","hypot($x, y)"],["∞","inf"]
+  ]},
+  {id:"piece", label:"分段", keys:[
+    ["if","if(x<0, $x, -x)"],["分段 piecewise","piecewise(x<0, $-x, x>=0, x^2)"],["<","<"],["≤","<="],["≥",">="],["≠","!="],
+    ["? :","(x<0) ? $x : -x"],["圆","x^2+y^2=$4"],["椭圆","x^2/4+y^2=$1"],["参数圆","(cos(t), $sin(t))"],["t范围",", t=$0..20"]
+  ]}
+];
+let lastInput=null, activeKpTab="base";
 document.addEventListener("focusin",(e)=>{
   if(e.target && e.target.classList && e.target.classList.contains("fn-input")) lastInput=e.target;
 });
@@ -2799,22 +3336,46 @@ function insertSnippet(txt){
     if(!el) return;
     lastInput=el;
   }
-  el.focus();
+  el.focus({preventScroll:true});
   const s=(el.selectionStart==null)?el.value.length:el.selectionStart;
   const en=(el.selectionEnd==null)?el.value.length:el.selectionEnd;
-  el.value=el.value.slice(0,s)+txt+el.value.slice(en);
-  const pos=s+txt.length;
+  const mi=txt.indexOf("$");
+  let ins=txt, off=txt.length;
+  if(mi>=0){ ins=txt.slice(0,mi)+txt.slice(mi+1); off=mi; }
+  el.value=el.value.slice(0,s)+ins+el.value.slice(en);
+  const pos=s+off;
   try{ el.setSelectionRange(pos,pos); }catch(_){}
   el.dispatchEvent(new Event("input"));
 }
-(function buildKeypad(){
+function renderKeypadKeys(){
+  const tab=KP_TABS.find(t=>t.id===activeKpTab)||KP_TABS[0];
   const box=document.getElementById("keypad");
-  KEYPAD.forEach(k=>{
+  box.classList.remove("kp-anim"); void box.offsetWidth; box.classList.add("kp-anim");
+  box.innerHTML="";
+  tab.keys.forEach(k=>{
+    const label=k[0].trim(), snip=k[1];
     const b=document.createElement("button");
-    b.type="button"; b.className="key"; b.textContent=k[0]; b.title="插入 "+k[1];
-    b.addEventListener("click",()=>insertSnippet(k[1]));
+    b.type="button"; b.className="key"; b.textContent=label;
+    b.title="插入 "+snip.replace("$","");
+    b.addEventListener("pointerdown",(e)=>{ e.preventDefault(); }); // 不抢输入框焦点与选区
+    b.addEventListener("click",()=>insertSnippet(snip));
     box.appendChild(b);
   });
+}
+(function buildKeypad(){
+  const tabsEl=document.getElementById("kp-tabs");
+  if(!tabsEl) return;
+  KP_TABS.forEach(t=>{
+    const b=document.createElement("button");
+    b.type="button"; b.className="kp-tab"+(t.id===activeKpTab?" on":""); b.textContent=t.label; b.dataset.tab=t.id;
+    b.addEventListener("click",()=>{
+      activeKpTab=t.id;
+      tabsEl.querySelectorAll(".kp-tab").forEach(x=>x.classList.toggle("on",x.dataset.tab===activeKpTab));
+      renderKeypadKeys();
+    });
+    tabsEl.appendChild(b);
+  });
+  renderKeypadKeys();
 })();
 
 /* ================= 主题切换 ================= */
